@@ -24,3 +24,16 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - working-directory: app
         run: npm ci && npm run typecheck && npm test
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start the API with PostgreSQL
+        working-directory: backend
+        run: docker compose --profile full up -d --build
+      - name: API answers (Flyway migrations applied, Spring context up)
+        run: curl -s -o /dev/null --retry 30 --retry-delay 2 --retry-connrefused http://localhost:8080/api/auth/login
+      - name: Logs on failure
+        if: failure()
+        working-directory: backend
+        run: docker compose --profile full logs
