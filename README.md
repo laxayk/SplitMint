@@ -8,6 +8,20 @@ Demo walkthrough (Expo web build in a phone-sized window): splash, sign up, crea
 
 Share expenses in a group and settle up. A React Native app (Expo, TypeScript) on a Spring Boot + PostgreSQL backend. Demo project with fake data; it records payments but never moves money.
 
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+    App["Expo app<br/>React Native + TypeScript"] -->|"REST + JWT"| Filter
+    subgraph API["Spring Boot 3 API (Java 21)"]
+        Filter["JwtAuthFilter<br/>Spring Security"] --> Ctl["Controllers<br/>auth, groups, expenses,<br/>payments, activity"]
+        Ctl --> Svc["Services<br/>SplitService, BalanceService,<br/>SettlementService, GroupService"]
+        Svc --> Repo["Spring Data JPA repositories"]
+    end
+    Repo --> DB[("PostgreSQL 16")]
+    Flyway["Flyway<br/>V1__init.sql"] -.->|"applied at startup"| DB
+```
+
 ## Tech stack
 
 - **App** — React Native + Expo (TypeScript), React Navigation (tabs + stacks), Expo Secure Store for the auth token, AsyncStorage for the theme choice. Runs in Expo Go on a physical phone.
@@ -38,6 +52,15 @@ cp .env.example .env          # optional; defaults work locally
 ```
 
 Windows PowerShell one-command setup and run: `scripts\run.ps1`
+
+Everything in Docker (PostgreSQL + API, no Java needed):
+
+```bash
+cd backend
+docker compose --profile full up --build   # API on http://localhost:8080
+```
+
+CI builds this image and starts it on every push, so the command above is tested.
 
 App (needs Node 20+ and the Expo Go app on your phone):
 
